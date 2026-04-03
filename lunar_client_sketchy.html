@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lunar Client — The Sketchy Stuff</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0b;
+    --surface: #111114;
+    --border: #1e1e24;
+    --border-lit: #2e2e3a;
+    --red: #ff3b3b;
+    --red-dim: rgba(255,59,59,0.12);
+    --red-border: rgba(255,59,59,0.28);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245,158,11,0.10);
+    --amber-border: rgba(245,158,11,0.25);
+    --gray-dim: rgba(255,255,255,0.04);
+    --gray-border: rgba(255,255,255,0.1);
+    --text: #e8e8ea;
+    --text-muted: #7a7a8a;
+    --text-dim: #4a4a5a;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.7;
+    min-height: 100vh;
+    padding: 48px 24px 80px;
+    font-weight: 300;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .header {
+    margin-bottom: 52px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--red);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 20px;
+    height: 1px;
+    background: var(--red);
+  }
+
+  h1 {
+    font-family: var(--mono);
+    font-size: clamp(26px, 5vw, 38px);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+
+  h1 span {
+    color: var(--red);
+  }
+
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 300;
+    letter-spacing: 0.01em;
+  }
+
+  /* Section label */
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+    padding-left: 2px;
+  }
+
+  /* Cards */
+  .cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 48px;
+  }
+
+  .card {
+    border-radius: 8px;
+    padding: 20px 22px;
+    border: 1px solid;
+    position: relative;
+    overflow: hidden;
+    cursor: default;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .card:hover {
+    transform: translateX(4px);
+  }
+
+  .card.red {
+    background: var(--red-dim);
+    border-color: var(--red-border);
+  }
+
+  .card.amber {
+    background: var(--amber-dim);
+    border-color: var(--amber-border);
+  }
+
+  .card.gray {
+    background: var(--gray-dim);
+    border-color: var(--gray-border);
+  }
+
+  /* Glow line on left edge */
+  .card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    border-radius: 8px 0 0 8px;
+  }
+  .card.red::before { background: var(--red); }
+  .card.amber::before { background: var(--amber); }
+  .card.gray::before { background: var(--text-dim); }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 9px;
+  }
+
+  .badge {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 3px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .badge-red { background: rgba(255,59,59,0.2); color: var(--red); border: 1px solid rgba(255,59,59,0.3); }
+  .badge-amber { background: rgba(245,158,11,0.15); color: var(--amber); border: 1px solid rgba(245,158,11,0.3); }
+  .badge-gray { background: rgba(255,255,255,0.06); color: var(--text-muted); border: 1px solid var(--gray-border); }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  .card-body {
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.7;
+    font-weight: 300;
+  }
+
+  .quote-block {
+    margin-top: 11px;
+    border-left: 1.5px solid;
+    padding: 7px 12px;
+    border-radius: 0 4px 4px 0;
+  }
+
+  .card.red .quote-block { border-color: rgba(255,59,59,0.35); background: rgba(255,59,59,0.06); }
+  .card.amber .quote-block { border-color: rgba(245,158,11,0.35); background: rgba(245,158,11,0.06); }
+
+  .quote-block p {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-style: italic;
+    color: var(--text-dim);
+    line-height: 1.7;
+    letter-spacing: 0.01em;
+  }
+
+  /* Footer */
+  .footer-bar {
+    border-top: 1px solid var(--border-lit);
+    padding-top: 28px;
+    animation: fadeUp 0.6s ease both;
+    animation-delay: 0.4s;
+  }
+
+  .footer-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+  }
+
+  .tip {
+    background: var(--gray-dim);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 300;
+    line-height: 1.65;
+    margin-bottom: 10px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .tip-icon {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    flex-shrink: 0;
+    margin-top: 2px;
+    letter-spacing: 0.05em;
+  }
+
+  .tip strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card:nth-child(1) { animation-delay: 0.05s; }
+  .card:nth-child(2) { animation-delay: 0.10s; }
+  .card:nth-child(3) { animation-delay: 0.15s; }
+  .card:nth-child(4) { animation-delay: 0.20s; }
+  .card:nth-child(5) { animation-delay: 0.25s; }
+  .card:nth-child(6) { animation-delay: 0.30s; }
+  .card:nth-child(7) { animation-delay: 0.35s; }
+  .card:nth-child(8) { animation-delay: 0.40s; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="eyebrow">Privacy audit</div>
+    <h1>Lunar Client —<br><span>the sketchy stuff</span></h1>
+    <p class="subtitle">Based on their September 22, 2025 privacy policy &amp; current ToS</p>
+  </div>
+
+  <div class="section-label">High concern</div>
+  <div class="cards">
+
+    <div class="card red">
+      <div class="card-top">
+        <span class="badge badge-red">High</span>
+        <div class="card-title">They sell your data to ad vendors — and it's opt-out by default</div>
+      </div>
+      <div class="card-body">
+        Your hashed email, IP address, coarse location, browsing behaviour, and a "Unified ID" are all shared with third-party ad vendors for targeted advertising. Lunar themselves describe this as being "sold" depending on your jurisdiction. You have to dig into client settings and manually opt out — it is not off by default.
+      </div>
+      <div class="quote-block">
+        <p>"your hashed email address, IP address and Unified ID is being shared or in some cases 'sold' depending on the definition of terms within your jurisdiction"</p>
+      </div>
+    </div>
+
+    <div class="card red">
+      <div class="card-top">
+        <span class="badge badge-red">High</span>
+        <div class="card-title">The Overwolf partnership adds another data layer on top</div>
+      </div>
+      <div class="card-body">
+        Since August 2024, the Lunar Client installer is published by Overwolf Ltd, not Moonsworth. Overwolf runs its own analytics system that collects hardware specs, FPS, CPU/GPU usage, crash reports, and which apps you use. By default all of this is sent to Overwolf's servers. Users have reported the launcher idling at 14% CPU with analytics on, dropping to 1% after disabling them. Overwolf's data is governed by a completely separate privacy policy that Lunar's own ToS doesn't fully address.
+      </div>
+    </div>
+
+    <div class="card red">
+      <div class="card-top">
+        <span class="badge badge-red">High</span>
+        <div class="card-title">Data is transmitted in the background even when you're not playing</div>
+      </div>
+      <div class="card-body">
+        The policy explicitly grants permission to send data to their servers while you are not using the service. The launcher can be phoning home with your information even when Minecraft is completely closed.
+      </div>
+      <div class="quote-block">
+        <p>"information about your interactions may be transmitted to our servers while you are not using the Services"</p>
+      </div>
+    </div>
+
+    <div class="card red">
+      <div class="card-top">
+        <span class="badge badge-red">High</span>
+        <div class="card-title">Policy changes take effect immediately — no grace period</div>
+      </div>
+      <div class="card-body">
+        Any update to their privacy policy takes effect the moment you next open the client after being notified. There is no grace period and no meaningful way to decline — continued use counts as acceptance. They can expand what they collect at any time.
+      </div>
+    </div>
+
+  </div>
+
+  <div class="section-label">Medium concern</div>
+  <div class="cards">
+
+    <div class="card amber">
+      <div class="card-top">
+        <span class="badge badge-amber">Medium</span>
+        <div class="card-title">Voice chat audio is collected and processed</div>
+      </div>
+      <div class="card-body">
+        Their data table explicitly lists "audio information" as a collected category — anything you say over in-client voice chat is processed and stored. No specific retention limits are given for this data.
+      </div>
+    </div>
+
+    <div class="card amber">
+      <div class="card-top">
+        <span class="badge badge-amber">Medium</span>
+        <div class="card-title">They build a behavioural profile about you — and sell that too</div>
+      </div>
+      <div class="card-body">
+        Lunar explicitly creates "inferences drawn from Personal Information to create a profile about Users' preferences." That profiled package is then shared with ad vendors. You're not just a data point — you're a product they have assembled and sold.
+      </div>
+    </div>
+
+    <div class="card amber">
+      <div class="card-top">
+        <span class="badge badge-amber">Medium</span>
+        <div class="card-title">Anticheat actively inspects what's running on your machine</div>
+      </div>
+      <div class="card-body">
+        Lunar Client's anticheat uses process-scanning to detect injection — which means it reads what other software is running on your PC while the game is open. This is standard practice for anticheats, but it's worth understanding what you're granting access to.
+      </div>
+    </div>
+
+  </div>
+
+  <div class="section-label">Also worth knowing</div>
+  <div class="cards">
+
+    <div class="card gray">
+      <div class="card-top">
+        <span class="badge badge-gray">Note</span>
+        <div class="card-title">Cosmetics and virtual items are not actually yours</div>
+      </div>
+      <div class="card-body">
+        Anything you purchase in-client is a limited, revocable licence — not ownership. Moonsworth can delete, modify, or remove any cosmetic item at any time, without notice, and without any refund.
+      </div>
+      <div class="quote-block">
+        <p>"Moonsworth may manage, regulate, control, modify or eliminate all Virtual Goods at any time, without Notice or announcement and without payment to you"</p>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer-bar">
+    <div class="footer-label">What you can do</div>
+    <div class="tip">
+      <span class="tip-icon">01</span>
+      <span><strong>Opt out in-client.</strong> Open Lunar → Settings (cog) → Privacy → "Do Not Sell or Share My Personal Information" → Reject All Purposes. This only covers the client, not the website.</span>
+    </div>
+    <div class="tip">
+      <span class="tip-icon">02</span>
+      <span><strong>Disable Overwolf analytics.</strong> In Overwolf settings go to the Privacy tab and switch off diagnostic and customisation data. Basic data cannot be opted out of — only a full uninstall stops it.</span>
+    </div>
+    <div class="tip">
+      <span class="tip-icon">03</span>
+      <span><strong>The clean alternative.</strong> Use Fabric or Forge with individual mods from Modrinth. You get no background telemetry, no ad profiling, and full control over what's installed.</span>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
